@@ -78,7 +78,7 @@ module AmplitudeExperiment
       url += "&lastModified=#{last_modified}" if last_modified
 
       request = Net::HTTP::Get.new(URI(url), headers)
-      http = PersistentHttpClient.get(@server_url, { read_timeout: COHORT_REQUEST_TIMEOUT_MILLIS }, basic_auth)
+      http = PersistentHttpClient.get(@server_url, { read_timeout: COHORT_REQUEST_TIMEOUT_MILLIS / 1000.0 }, basic_auth)
       http.request(request)
     end
 
