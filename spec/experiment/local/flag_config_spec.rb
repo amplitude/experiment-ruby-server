@@ -121,6 +121,49 @@ module AmplitudeExperiment
       }.transform_values { |f| Evaluation::Flag.from_hash(f) }
     end
 
+    describe '#get_grouped_cohort_condition_ids' do
+      let(:segment) { Evaluation::Segment.from_hash('conditions' => [conditions]) }
+      let(:grouped_cohort_ids) { AmplitudeExperiment.get_grouped_cohort_condition_ids(segment) }
+      let(:user_cohort_condition) do
+        {
+          'op' => 'set contains any',
+          'selector' => %w[context user cohort_ids],
+          'values' => %w[cohort1 cohort2]
+        }
+      end
+      let(:group_cohort_condition) do
+        {
+          'op' => 'set contains any',
+          'selector' => %w[context groups group_name cohort_ids],
+          'values' => %w[cohort7 cohort8]
+        }
+      end
+
+      context 'when a non-cohort condition precedes a cohort condition' do
+        let(:conditions) do
+          [
+            { 'op' => 'is', 'selector' => %w[context user country], 'values' => ['US'] },
+            user_cohort_condition
+          ]
+        end
+
+        it 'collects the cohort ids' do
+          expect(grouped_cohort_ids).to eq('User' => Set.new(%w[cohort1 cohort2]))
+        end
+      end
+
+      context 'when an AND list has user and group cohort conditions' do
+        let(:conditions) { [user_cohort_condition, group_cohort_condition] }
+
+        it 'collects both group types' do
+          expect(grouped_cohort_ids).to eq(
+            'User' => Set.new(%w[cohort1 cohort2]),
+            'group_name' => Set.new(%w[cohort7 cohort8])
+          )
+        end
+      end
+    end
+
     describe '#get_all_cohort_ids_from_flag' do
       it 'returns all cohort ids from a single flag' do
         expected_cohort_ids = Set.new(%w[cohort1 cohort2 cohort3 cohort4 cohort5 cohort6 cohort7 cohort8])
