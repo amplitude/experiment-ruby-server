@@ -3,7 +3,7 @@ module AmplitudeExperiment
   # Fetch local evaluation mode flag configs from the Experiment API server.
   # These flag configs can be used to perform local evaluation.
   class LocalEvaluationFetcher
-    FLAG_CONFIG_TIMEOUT = 5000
+    FLAG_CONFIG_TIMEOUT_MILLIS = 5000
 
     def initialize(api_key, logger, server_url = 'https://api.lab.amplitude.com')
       @api_key = api_key
@@ -23,7 +23,7 @@ module AmplitudeExperiment
         'X-Amp-Exp-Library' => "experiment-ruby-server/#{VERSION}"
       }
       request = Net::HTTP::Get.new("#{@server_url}/sdk/v1/flags", headers)
-      http = PersistentHttpClient.get(@server_url, { read_timeout: FLAG_CONFIG_TIMEOUT }, @api_key)
+      http = PersistentHttpClient.get(@server_url, { read_timeout: FLAG_CONFIG_TIMEOUT_MILLIS / 1000.0 }, @api_key)
       response = http.request(request)
       raise "flagConfigs - received error response: #{response.code}: #{response.body}" unless response.is_a?(Net::HTTPOK)
 
@@ -39,7 +39,7 @@ module AmplitudeExperiment
         'X-Amp-Exp-Library' => "experiment-ruby-server/#{VERSION}"
       }
       request = Net::HTTP::Get.new("#{@server_url}/sdk/v2/flags?v=0", headers)
-      http = PersistentHttpClient.get(@server_url, { read_timeout: FLAG_CONFIG_TIMEOUT }, @api_key)
+      http = PersistentHttpClient.get(@server_url, { read_timeout: FLAG_CONFIG_TIMEOUT_MILLIS / 1000.0 }, @api_key)
       response = http.request(request)
       raise "flagConfigs - received error response: #{response.code}: #{response.body}" unless response.is_a?(Net::HTTPOK)
 
@@ -59,7 +59,7 @@ module AmplitudeExperiment
         'X-Amp-Exp-Library' => "experiment-ruby-server/#{VERSION}"
       }
       request = Net::HTTP::Get.new("#{@server_url}/sdk/rules?eval_mode=local", headers)
-      http = PersistentHttpClient.get(@server_url, { read_timeout: FLAG_CONFIG_TIMEOUT }, @api_key)
+      http = PersistentHttpClient.get(@server_url, { read_timeout: FLAG_CONFIG_TIMEOUT_MILLIS / 1000.0 }, @api_key)
       response = http.request(request)
       raise "flagConfigs - received error response: #{response.code}: #{response.body}" unless response.is_a?(Net::HTTPOK)
 
