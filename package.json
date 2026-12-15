@@ -7,12 +7,11 @@
     "@semantic-release/git": "9.0.1",
     "@google/semantic-release-replace-plugin": "1.0.0",
     "@semantic-release/exec": "5.0.0",
-    "semantic-release-rubygem": "latest"
+    "semantic-release-rubygem": "latest",
+    "@semantic-release/npm": "file:tools/no-npm-publish"
   },
   "overrides": {
-    "@semantic-release/npm": {
-      "npm": "12.2.3"
-    },
+    "@semantic-release/npm": "$@semantic-release/npm",
     "brace-expansion@1": "1.1.21"
   }
 }
