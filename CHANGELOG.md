@@ -1,3 +1,10 @@
+## [1.10.2](https://github.com/amplitude/experiment-ruby-server/compare/v1.10.1...v1.10.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* collect cohort IDs from every condition in a segment ([#100](https://github.com/amplitude/experiment-ruby-server/issues/100)) ([81efc59](https://github.com/amplitude/experiment-ruby-server/commit/81efc592527166b764e59ed66efb2cb1d5963ca4))
+
 ## [1.10.1](https://github.com/amplitude/experiment-ruby-server/compare/v1.10.0...v1.10.1) (2026-05-08)
 
 

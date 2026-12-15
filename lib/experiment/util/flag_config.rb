@@ -8,21 +8,22 @@ module AmplitudeExperiment
   def self.get_grouped_cohort_condition_ids(segment)
     cohort_ids = {}
     conditions = segment.conditions || []
-    conditions.each do |condition|
-      condition = condition[0]
-      next unless cohort_filter?(condition) && (condition.selector[1].length > 2)
+    conditions.each do |and_conditions|
+      and_conditions.each do |condition|
+        next unless cohort_filter?(condition) && (condition.selector[1].length > 2)
 
-      context_subtype = condition.selector[1]
-      group_type =
-        if context_subtype == 'user'
-          USER_GROUP_TYPE
-        elsif condition.selector.include?('groups')
-          condition.selector[2]
-        else
-          next
-        end
-      cohort_ids[group_type] ||= Set.new
-      cohort_ids[group_type].merge(condition.values)
+        context_subtype = condition.selector[1]
+        group_type =
+          if context_subtype == 'user'
+            USER_GROUP_TYPE
+          elsif condition.selector.include?('groups')
+            condition.selector[2]
+          else
+            next
+          end
+        cohort_ids[group_type] ||= Set.new
+        cohort_ids[group_type].merge(condition.values)
+      end
     end
     cohort_ids
   end
