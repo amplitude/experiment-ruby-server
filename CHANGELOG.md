@@ -1,3 +1,10 @@
+## [1.10.3](https://github.com/amplitude/experiment-ruby-server/compare/v1.10.2...v1.10.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* use seconds for the read timeout of local flag and cohort fetches ([#106](https://github.com/amplitude/experiment-ruby-server/issues/106)) ([7b8fe63](https://github.com/amplitude/experiment-ruby-server/commit/7b8fe636cc0bd104a422fb643a293670cf6daea6))
+
 ## [1.10.2](https://github.com/amplitude/experiment-ruby-server/compare/v1.10.1...v1.10.2) (2026-12-12)
 
 
