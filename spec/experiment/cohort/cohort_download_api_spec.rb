@@ -104,6 +104,15 @@ module AmplitudeExperiment
         result = api.get_cohort(cohort_id, cohort)
         expect(result).to eq(nil)
       end
+
+      it 'gives up after COHORT_REQUEST_TIMEOUT_MILLIS when the server does not answer' do
+        stub_const('AmplitudeExperiment::CohortDownloadApi::COHORT_REQUEST_TIMEOUT_MILLIS', 200)
+
+        with_hung_server do |hung_server_url|
+          hung_api = DirectCohortDownloadApi.new('hung-server', secret_key, max_cohort_size, hung_server_url, logger)
+          expect { Timeout.timeout(5) { hung_api.get_cohort(cohort_id) } }.to raise_error(Net::ReadTimeout)
+        end
+      end
     end
   end
 end
