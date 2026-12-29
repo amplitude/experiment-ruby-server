@@ -1,0 +1,69 @@
+name: Experiment Ruby Server publishing checks
+
+on:
+  pull_request:
+    branches: [main, beta]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions: {}
+
+jobs:
+  source:
+    name: Validate Experiment Ruby Server release PR source
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, statuses: read }
+    steps:
+      - name: Bind the release to its original PR, tested parent and preparation run
+        shell: bash
+        env:
+          PREPARE_BOT_ID: ${{ vars.SDK_PUBLISHER_PREPARE_BOT_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api=https://api.github.com/repos/amplitude/experiment-ruby-server
+          branch="$(jq -er '.pull_request.head.ref | strings | select(length > 0)' "$GITHUB_EVENT_PATH")"
+          head_sha="$(jq -er '.pull_request.head.sha | select(test("^[a-f0-9]{40}\\z"))' "$GITHUB_EVENT_PATH")"
+          curl -fsS --max-time 30 -H "Authorization: Bearer $GH_TOKEN" "$api/commits/$head_sha" > commit.json
+          jq -e --arg head "$head_sha" '.sha == $head' commit.json > /dev/null
+          if [[ "$branch" != sdk-publisher/* ]]; then
+            # A status on a release commit also applies to other PRs using that SHA.
+            jq -e 'all(.commit.message | split("\n")[]; startswith("SDK-Publisher-Prepare:") | not)' commit.json > /dev/null
+            exit 0
+          fi
+
+          [[ "$branch" =~ ^sdk-publisher/(main|beta)/([0-9]+\.[0-9]+\.[0-9]+(-beta\.[1-9][0-9]*)?)/([1-9][0-9]{0,14})/([a-f0-9]{40})$ ]]
+          base="${BASH_REMATCH[1]}"
+          suffix="${BASH_REMATCH[3]}"
+          [[ ( "$base" == main && -z "$suffix" ) || ( "$base" == beta && -n "$suffix" ) ]]
+          prepare_run="${BASH_REMATCH[4]}"
+          source_sha="${BASH_REMATCH[5]}"
+          [[ "$PREPARE_BOT_ID" =~ ^[1-9][0-9]{0,14}$ ]] || { echo "::error::Set SDK_PUBLISHER_PREPARE_BOT_ID to the trusted bot user ID"; exit 1; }
+          pr="$(jq -er --argjson bot "$PREPARE_BOT_ID" --arg base "$base" --arg source "$source_sha" '
+            .pull_request | select(.user.type == "Bot" and .user.id == $bot and
+              .head.repo.id == 479489426 and .base.repo.id == 479489426 and
+              .base.ref == $base and .base.sha == $source) |
+            .number | numbers | select(. > 0 and floor == .)' "$GITHUB_EVENT_PATH")"
+          jq -e --arg source "$source_sha" --arg run "$prepare_run" '
+            (.commit.message | split("\n") | map(select(startswith("SDK-Publisher-Prepare:")))) == ["SDK-Publisher-Prepare: 479489426/" + $run] and
+            [.parents[].sha] == [$source] and .commit.verification.verified == true and
+            (.files | sort_by(.filename) | map([.filename, .status])) ==
+            [["CHANGELOG.md", "modified"], ["lib/experiment/version.rb", "modified"]]
+          ' commit.json > /dev/null
+
+          # The draft can open before preparation finishes. Check only the newest trusted status.
+          for attempt in {1..12}; do
+            state="$(curl -fsS --max-time 10 -H "Authorization: Bearer $GH_TOKEN" "$api/commits/$head_sha/statuses?per_page=100" |
+              jq -ser --argjson bot "$PREPARE_BOT_ID" --arg expected "Prepared PR #$pr by run $prepare_run" '
+                if length != 1 or (.[0] | type) != "array" then error("Invalid status response") else .[0] end |
+                map(select(.context == "SDK Publisher / Prepared" and .creator.id == $bot)) |
+                if length == 0 or .[0].state == "pending" then "wait"
+                elif .[0].state == "success" and .[0].description == $expected then "prepared"
+                else error("Invalid preparation status for this PR and run") end')"
+            [[ "$state" == prepared ]] && break
+            (( attempt < 12 )) || { echo "::error::Missing trusted preparation status on $head_sha"; exit 1; }
+            sleep 10
+          done
+          curl -fsS --max-time 30 -H "Authorization: Bearer $GH_TOKEN" "$api/branches/$base" |
+            jq -e --arg source "$source_sha" --arg base "$base" '
+              .protected == true and .name == $base and .commit.sha == $source' > /dev/null
