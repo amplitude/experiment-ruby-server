@@ -18,7 +18,13 @@ PR titles should follow [conventional commit standards](https://www.conventional
 
 ### Release [Amplitude Internal]
 
-Releases are managed by [semantic-release](https://github.com/semantic-release/semantic-release). It is a tool that will scan commits since the last release, determine the next [semantic version number](https://semver.org/), publish, and create changelogs.
+Release managers use Universal Publisher v1 in the private `amplitude/sdk-publisher` repository. The SDK’s [release planner](scripts/plan.mjs) uses [semantic-release](https://github.com/semantic-release/semantic-release) plugins to analyze commits, determine the version bump, and generate the changelog.
+
+1. Run `dry-run` to preview the next version and changelog.
+2. Run `prepare` to open a release PR in this repository. Review the changes, wait for checks to pass, and squash-merge the PR.
+3. Manually run `publish` with the merged PR number. The workflow publishes `amplitude-experiment` to RubyGems, verifies the published gem, and creates the GitHub Release.
+
+See the [internal release runbook](https://github.com/amplitude/sdk-publisher/blob/main/docs/experiment-ruby-server.md) for dispatch inputs and recovery instructions.
 
 #### Release Conditions [Amplitude Internal]
 
